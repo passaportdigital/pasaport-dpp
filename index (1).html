@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pasaporte Digital de Producto (DPP) — Panel Acústico de Caucho Reciclado (NFU)</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#0F2942',
+              light: '#1B3E5E',
+              dark: '#091A2B',
+            },
+            emeraldSust: {
+              DEFAULT: '#107C41',
+              light: '#16A34A',
+              soft: '#ECFDF5',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- QRCode.js via CDN (con fallback automático a SVG en JS si no carga) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    /* Estilos complementarios para suavidad, slider y modo impresión del certificado */
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+    }
+
+    /* Slider personalizado */
+    input[type='range'].dpp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #107C41 0%, #0F2942 100%);
+      outline: none;
+    }
+
+    input[type='range'].dpp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid #0F2942;
+      box-shadow: 0 2px 6px rgba(15, 41, 66, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range'].dpp-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type='range'].dpp-slider::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid #0F2942;
+      box-shadow: 0 2px 6px rgba(15, 41, 66, 0.25);
+      cursor: pointer;
+    }
+
+    /* Animación sutil para KPIs */
+    @keyframes kpiPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    .kpi-pulse {
+      animation: kpiPop 0.25s ease-out;
+    }
+
+    /* Centrado de canvas/img dentro del contenedor QR */
+    #qrcode-container img,
+    #qrcode-container canvas,
+    #qrcode-container svg,
+    #cert-qrcode img,
+    #cert-qrcode canvas,
+    #cert-qrcode svg {
+      margin: 0 auto;
+      display: block;
+    }
+
+    /* Reglas estrictas de impresión: imprime únicamente el Certificado Oficial de Obra */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #certificate-modal,
+      #certificate-modal * {
+        visibility: visible;
+      }
+      #certificate-modal {
+        position: fixed;
+        inset: 0;
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      #certificate-sheet {
+        box-shadow: none !important;
+        border: 2px solid #0F2942 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        border-radius: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-100 selection:text-navy">
+
+  <!-- Barra de notificación Toast (reemplaza alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 no-print">
+    <div class="bg-navy text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 border border-white/10">
+      <svg class="w-5 h-5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+      <span id="toast-message" class="text-sm font-medium">Acción completada</span>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       1. ENCABEZADO DEL PASAPORTE DIGITAL (ESTILO EUROPEAN DPP)
+  ====================================================================== -->
+  <header class="bg-navy text-white relative overflow-hidden">
+    <!-- Patrón geométrico sutil de fondo -->
+    <div class="absolute inset-0 opacity-10 pointer-events-none"
+         style="background-image: radial-gradient(#FFFFFF 1px, transparent 1px); background-size: 24px 24px;"></div>
+
+    <!-- Franja superior estándar europeo DPP -->
+    <div class="border-b border-white/10 bg-navy-dark/60 relative z-10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-1.5 bg-emeraldSust/25 text-emerald-300 border border-emerald-400/30 px-2.5 py-0.5 rounded-full font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Verificado · Economía Circular · Ley REP (Ley N.º 20.920)
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-slate-300">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          <span>Estándar Digital Product Passport (DPP) · Chile</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Contenido principal del encabezado -->
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 relative z-10">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+        <div class="space-y-3 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="inline-flex items-center gap-1.5 bg-white/10 text-white px-3 py-1 rounded-lg text-xs font-mono tracking-wide border border-white/15">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+              </svg>
+              LOTE-CL-2026-RM042
+            </span>
+            <span class="inline-flex items-center gap-1.5 bg-amber-400/15 text-amber-200 border border-amber-400/30 px-3 py-1 rounded-lg text-xs font-medium">
+              Prototipo Validado / Datos Demostrativos
+            </span>
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight leading-tight">
+            Panel Acústico y Antivibratorio Modular de Caucho Reciclado (NFU)
+          </h1>
+
+          <p class="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+            Pasaporte Digital de Trazabilidad y Economía Circular para edificación en altura. Respaldo auditable de origen de neumáticos fuera de uso, composición técnica y métricas de impacto ambiental por obra.
+          </p>
+        </div>
+
+        <!-- Botones de acción rápida -->
+        <div class="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
+          <button type="button" onclick="openCertificateModal()"
+                  class="inline-flex items-center justify-center gap-2 bg-emeraldSust hover:bg-emerald-600 text-white font-semibold px-5 py-3 rounded-xl shadow-lg shadow-emerald-950/30 transition-all text-sm cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Imprimir / Descargar Certificado de Obra
+          </button>
+
+          <a href="#seccion-qr"
+             class="inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 text-white font-medium px-5 py-3 rounded-xl border border-white/20 transition-all text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+            </svg>
+            Ver / Descargar Código QR
+          </a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación rápida adhesiva -->
+  <nav class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 overflow-x-auto">
+      <div class="flex items-center gap-6 py-3 text-xs sm:text-sm font-medium text-slate-600 whitespace-nowrap">
+        <a href="#calculadora" class="hover:text-navy transition-colors">Impacto por Obra</a>
+        <a href="#trazabilidad" class="hover:text-navy transition-colors">Trazabilidad NFU</a>
+        <a href="#ficha-tecnica" class="hover:text-navy transition-colors">Ficha Técnica</a>
+        <a href="#certificaciones" class="hover:text-navy transition-colors">Certificaciones y Ensayos</a>
+        <a href="#seccion-qr" class="hover:text-navy transition-colors">Generador QR</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenedor Principal -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-10">
+
+    <!-- =====================================================================
+         2. CALCULADORA INTERACTIVA DE IMPACTO POR OBRA
+    ====================================================================== -->
+    <section id="calculadora" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emeraldSust">Simulador en Vivo</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-navy mt-1">Calculadora de Impacto Circular por Obra</h2>
+          <p class="text-sm text-slate-500 mt-1">
+            Ajusta la superficie de instalación (sobrelosas o tabiques) para calcular los indicadores ambientales auditables del lote.
+          </p>
+        </div>
+
+        <!-- Botones de escenarios rápidos -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setArea(555)"
+                  class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-navy hover:text-white transition-colors cursor-pointer">
+            555 m² (Equilibrio)
+          </button>
+          <button type="button" onclick="setArea(1800)"
+                  class="px-3 py-1.5 text-xs font-medium rounded-lg border border-emeraldSust/30 bg-emeraldSust-soft text-emeraldSust hover:bg-emeraldSust hover:text-white transition-colors cursor-pointer">
+            1.800 m² (Obra Piloto)
+          </button>
+          <button type="button" onclick="setArea(5000)"
+                  class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-navy hover:text-white transition-colors cursor-pointer">
+            5.000 m² (Torre)
+          </button>
+        </div>
+      </div>
+
+      <!-- Control Slider + Input numérico -->
+      <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 sm:p-6 mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-3">
+          <label for="area-input" class="text-sm font-semibold text-navy">
+            Superficie del Proyecto a Aislar (m²)
+          </label>
+          <div class="flex items-center gap-2">
+            <input id="area-input" type="number" min="50" max="10000" step="50" value="1800"
+                   class="w-32 text-right font-bold text-lg text-navy bg-white border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emeraldSust" />
+            <span class="text-sm font-semibold text-slate-600">m²</span>
+          </div>
+        </div>
+
+        <input id="area-slider" type="range" min="50" max="10000" step="50" value="1800"
+               class="w-full dpp-slider cursor-pointer" />
+
+        <div class="flex justify-between text-xs text-slate-400 mt-2 font-medium">
+          <span>50 m²</span>
+          <span>2.500 m²</span>
+          <span>5.000 m²</span>
+          <span>7.500 m²</span>
+          <span>10.000 m²</span>
+        </div>
+      </div>
+
+      <!-- 4 Tarjetas KPI Dinámicas -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Caucho NFU Valorizado -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-emeraldSust/50 transition-all">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Caucho NFU Valorizado</span>
+            <div class="w-9 h-9 rounded-lg bg-emeraldSust-soft text-emeraldSust flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpi-kg" class="text-3xl font-extrabold text-navy">10.800</span>
+            <span class="text-sm font-semibold text-slate-500">kg</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">Base de cálculo: 6,0 kg de gránulo NFU por m².</p>
+        </div>
+
+        <!-- KPI 2: Neumáticos de Bus Equivalentes -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-navy/40 transition-all">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Neumáticos de Bus</span>
+            <div class="w-9 h-9 rounded-lg bg-slate-100 text-navy flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <circle cx="12" cy="12" r="3.5" />
+                <path stroke-linecap="round" d="M12 3v5.5M12 15.5V21M3 12h5.5M15.5 12H21" />
+              </svg>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpi-tires" class="text-3xl font-extrabold text-navy">216</span>
+            <span class="text-sm font-semibold text-slate-500">unidades</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">Equivalente a ~50 kg de caucho útil por neumático de alto tonelaje.</p>
+        </div>
+
+        <!-- KPI 3: Emisiones CO2 Evitadas -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-emeraldSust/50 transition-all">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">CO₂e Evitado (Est.)</span>
+            <div class="w-9 h-9 rounded-lg bg-emeraldSust-soft text-emeraldSust flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpi-co2" class="text-3xl font-extrabold text-emeraldSust">22,68</span>
+            <span class="text-sm font-semibold text-slate-500">ton CO₂e</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">Valor referencial estimado (2,1 kg CO₂e/kg vs. disposición/incineración).</p>
+        </div>
+
+        <!-- KPI 4: Contenido Reciclado del Panel -->
+        <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm hover:border-navy/40 transition-all">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Contenido Reciclado</span>
+            <div class="w-9 h-9 rounded-lg bg-blue-50 text-navy flex items-center justify-center">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+              </svg>
+            </div>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-3xl font-extrabold text-navy">86%</span>
+            <span class="text-sm font-semibold text-slate-500">en peso</span>
+          </div>
+          <!-- Barra de composición -->
+          <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden mt-2.5 flex">
+            <div class="bg-emeraldSust h-full" style="width: 86%;" title="86% Gránulo NFU"></div>
+            <div class="bg-navy h-full" style="width: 14%;" title="14% Aglomerante PU bajo COV"></div>
+          </div>
+          <p class="text-xs text-slate-500 mt-1.5">6,0 kg NFU + 0,84 kg aglomerante PU/m².</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3. TRAZABILIDAD COMPLETA DEL NEUMÁTICO Y CAUCHO (CADENA DE CUSTODIA)
+    ====================================================================== -->
+    <section id="trazabilidad" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8">
+      <div class="mb-6">
+        <span class="text-xs font-bold uppercase tracking-wider text-emeraldSust">Cadena de Custodia</span>
+        <h2 class="text-xl sm:text-2xl font-bold text-navy mt-1">Trazabilidad Completa del Neumático y Caucho</h2>
+        <p class="text-sm text-slate-500 mt-1">
+          Haz clic en cada etapa para desplegar el detalle técnico y logístico desde el terminal de buses hasta la instalación en obra.
+        </p>
+      </div>
+
+      <!-- Línea de tiempo de 4 etapas -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Etapa 1 -->
+        <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/70 hover:bg-white hover:shadow-md transition-all cursor-pointer"
+             onclick="toggleStage(1)">
+          <div class="flex items-center justify-between mb-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-navy text-white font-bold text-sm">01</span>
+            <span class="text-xs font-semibold text-emeraldSust bg-emeraldSust-soft px-2.5 py-0.5 rounded-full">Logística Inversa</span>
+          </div>
+          <h3 class="font-bold text-navy text-base">Origen del Neumático</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Retiro directo de NFU de alto tonelaje en terminales y patios de acopio de <strong>Red Movilidad (Bus Santiago / Voy Santiago)</strong> en la Región Metropolitana.
+          </p>
+          <div class="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-navy">
+            <span>Ver registro de origen</span>
+            <svg id="arrow-1" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+          <div id="stage-detail-1" class="hidden mt-3 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+            <p><strong>Operadores:</strong> Bus Santiago / Voy Santiago (RM)</p>
+            <p><strong>Tipo de residuo:</strong> NFU Categoría B (Bus urbano)</p>
+            <p><strong>Ventaja:</strong> Flujo concentrado, predecible y trazable.</p>
+          </div>
+        </div>
+
+        <!-- Etapa 2 -->
+        <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/70 hover:bg-white hover:shadow-md transition-all cursor-pointer"
+             onclick="toggleStage(2)">
+          <div class="flex items-center justify-between mb-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-navy text-white font-bold text-sm">02</span>
+            <span class="text-xs font-semibold text-emeraldSust bg-emeraldSust-soft px-2.5 py-0.5 rounded-full">Ley REP / GRANSIC</span>
+          </div>
+          <h3 class="font-bold text-navy text-base">Procesamiento y Granulación</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Separación magnética de acero y fibra textil; obtención de gránulo de caucho seleccionado (<strong>0,8 a 2,5 mm</strong>) bajo marco Ley REP.
+          </p>
+          <div class="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-navy">
+            <span>Ver especificación de grano</span>
+            <svg id="arrow-2" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+          <div id="stage-detail-2" class="hidden mt-3 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+            <p><strong>Granulometría:</strong> 0,8 – 2,5 mm libre de impurezas</p>
+            <p><strong>Subproductos:</strong> Acero y textil derivados a valorización</p>
+            <p><strong>Trazabilidad:</strong> Registro alineado con Ley N.º 20.920.</p>
+          </div>
+        </div>
+
+        <!-- Etapa 3 -->
+        <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/70 hover:bg-white hover:shadow-md transition-all cursor-pointer"
+             onclick="toggleStage(3)">
+          <div class="flex items-center justify-between mb-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-navy text-white font-bold text-sm">03</span>
+            <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">Prensado 600 kg/m³</span>
+          </div>
+          <h3 class="font-bold text-navy text-base">Manufactura Modular</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Mezclado con aglomerante poliuretánico de <strong>bajos COV (14%)</strong> y aditivos retardantes de llama; prensado calefaccionado a <strong>10 mm</strong>.
+          </p>
+          <div class="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-navy">
+            <span>Ver parámetros de planta</span>
+            <svg id="arrow-3" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+          <div id="stage-detail-3" class="hidden mt-3 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+            <p><strong>Densidad objetivo:</strong> 600 kg/m³ controlada</p>
+            <p><strong>Seguridad:</strong> Aditivo retardante de llama integrado</p>
+            <p><strong>Calidad interior:</strong> Resina PU de bajas emisiones COV.</p>
+          </div>
+        </div>
+
+        <!-- Etapa 4 -->
+        <div class="border border-slate-200 rounded-xl p-5 bg-slate-50/70 hover:bg-white hover:shadow-md transition-all cursor-pointer"
+             onclick="toggleStage(4)">
+          <div class="flex items-center justify-between mb-3">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-emeraldSust text-white font-bold text-sm">04</span>
+            <span class="text-xs font-semibold text-emeraldSust bg-emeraldSust-soft px-2.5 py-0.5 rounded-full">Cero Mermas</span>
+          </div>
+          <h3 class="font-bold text-navy text-base">Instalación en Obra</h3>
+          <p class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+            Entrega modular a medida para <strong>sobrelosas y tabiques entre unidades</strong>, minimizando cortes en faena y asegurando fin de vida circular.
+          </p>
+          <div class="mt-3 pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-navy">
+            <span>Ver aplicación y fin de vida</span>
+            <svg id="arrow-4" class="w-4 h-4 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+            </svg>
+          </div>
+          <div id="stage-detail-4" class="hidden mt-3 text-xs text-slate-600 bg-white p-3 rounded-lg border border-slate-200 space-y-1">
+            <p><strong>Sistemas:</strong> Bajo sobrelosa acústica y tabiquería</p>
+            <p><strong>Eficiencia:</strong> Menor merma y montaje más rápido</p>
+            <p><strong>Fin de vida:</strong> Recuperable y re-granulable al final del ciclo.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         4. FICHA TÉCNICA & 5. CERTIFICACIONES Y ESTADO DE ENSAYOS
+    ====================================================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+      <!-- 4. Ficha Técnica del Material -->
+      <section id="ficha-tecnica" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 flex flex-col">
+        <div class="mb-5">
+          <span class="text-xs font-bold uppercase tracking-wider text-emeraldSust">Especificación de Producto</span>
+          <h2 class="text-xl font-bold text-navy mt-1">Ficha Técnica del Material</h2>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-sm text-left border-collapse">
+            <tbody class="divide-y divide-slate-200">
+              <tr class="hover:bg-slate-50">
+                <th class="py-3 pr-4 font-semibold text-slate-600 w-2/5">Aplicación Principal</th>
+                <td class="py-3 text-navy font-medium">Aislamiento acústico de impacto y control antivibratorio en sobrelosas y tabiques entre unidades</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <th class="py-3 pr-4 font-semibold text-slate-600">Espesor Nominal</th>
+                <td class="py-3 text-navy font-medium">10 mm (personalizable por proyecto)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <th class="py-3 pr-4 font-semibold text-slate-600">Densidad Controlada</th>
+                <td class="py-3 text-navy font-medium">600 kg/m³</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <th class="py-3 pr-4 font-semibold text-slate-600">Masa de Caucho NFU</th>
+                <td class="py-3 text-navy font-medium">6,0 kg/m² (86% en peso)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <th class="py-3 pr-4 font-semibold text-slate-600">Aglomerante PU Bajo COV</th>
+                <td class="py-3 text-navy font-medium">0,84 kg/m² (14% en peso)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <th class="py-3 pr-4 font-semibold text-slate-600">Seguridad ante el Fuego</th>
+                <td class="py-3 text-navy font-medium">Formulación con aditivo retardante de llama (en ruta de ensayo oficial IDIEM / DICTUC)</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <th class="py-3 pr-4 font-semibold text-slate-600">Formato de Entrega</th>
+                <td class="py-3 text-navy font-medium">Paneles modulares a medida para reducir mermas en obra</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 5. Certificaciones y Transparencia Técnica -->
+      <section id="certificaciones" class="lg:col-span-6 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emeraldSust">Normativa y Sostenibilidad</span>
+          <h2 class="text-xl font-bold text-navy mt-1">Aporte a Certificaciones de Edificación</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">
+            Este pasaporte entrega respaldo auditable de contenido reciclado y economía circular para respaldar puntajes en:
+          </p>
+
+          <div class="grid grid-cols-2 gap-3 mt-4">
+            <div class="rounded-xl border border-emeraldSust/25 bg-emeraldSust-soft/60 p-3.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-emeraldSust text-white text-xs font-bold">CVS</span>
+                <span class="text-xs font-bold text-navy">MINVU Chile</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5">Certificación Vivienda Sustentable: Salud, bienestar acústico y materiales circulares.</p>
+            </div>
+
+            <div class="rounded-xl border border-emeraldSust/25 bg-emeraldSust-soft/60 p-3.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-emeraldSust text-white text-xs font-bold">CES</span>
+                <span class="text-xs font-bold text-navy">Edificio Sustentable</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5">Respaldo de materiales con contenido reciclado y gestión de residuos.</p>
+            </div>
+
+            <div class="rounded-xl border border-navy/20 bg-slate-50 p-3.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-navy text-white text-xs font-bold">LEED</span>
+                <span class="text-xs font-bold text-navy">USGBC</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5">Aporte a categoría Materiales y Recursos (MR) y calidad acústica interior.</p>
+            </div>
+
+            <div class="rounded-xl border border-navy/20 bg-slate-50 p-3.5">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-navy text-white text-xs font-bold">EDGE</span>
+                <span class="text-xs font-bold text-navy">IFC / Banco Mundial</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5">Reducción de energía incorporada mediante materiales valorizados.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Semáforo de Estado de Validación y Ensayos -->
+        <div class="pt-4 border-t border-slate-200">
+          <h3 class="text-sm font-bold text-navy mb-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-emeraldSust" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            Estado de Validación y Ensayos de Laboratorio (Transparencia Técnica)
+          </h3>
+
+          <div class="space-y-3">
+            <!-- Estado 1 -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between gap-2 text-xs font-semibold">
+                <span class="text-navy">Ley REP (Ley N.º 20.920 / GRANSIC)</span>
+                <span class="inline-flex items-center gap-1.5 text-emeraldSust bg-emeraldSust-soft px-2 py-0.5 rounded-full">
+                  <span class="w-2 h-2 rounded-full bg-emeraldSust"></span> Alineado en origen
+                </span>
+              </div>
+              <div class="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
+                <div class="bg-emeraldSust h-full rounded-full" style="width: 100%;"></div>
+              </div>
+            </div>
+
+            <!-- Estado 2 -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between gap-2 text-xs font-semibold">
+                <span class="text-navy">Ensayo de Reacción al Fuego (IDIEM / DICTUC)</span>
+                <span class="inline-flex items-center gap-1.5 text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span> En ruta (Prioridad Piloto)
+                </span>
+              </div>
+              <div class="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
+                <div class="bg-amber-500 h-full rounded-full" style="width: 45%;"></div>
+              </div>
+            </div>
+
+            <!-- Estado 3 -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between gap-2 text-xs font-semibold">
+                <span class="text-navy">Ensayo de Aislación Acústica de Impacto</span>
+                <span class="inline-flex items-center gap-1.5 text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">
+                  <span class="w-2 h-2 rounded-full bg-amber-500"></span> En ruta (IDIEM / DICTUC)
+                </span>
+              </div>
+              <div class="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
+                <div class="bg-amber-500 h-full rounded-full" style="width: 45%;"></div>
+              </div>
+            </div>
+
+            <!-- Estado 4 -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="flex items-center justify-between gap-2 text-xs font-semibold">
+                <span class="text-navy">Control de Emisiones COV / Olor en Interiores</span>
+                <span class="inline-flex items-center gap-1.5 text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                  <span class="w-2 h-2 rounded-full bg-blue-600"></span> Formulación bajos COV
+                </span>
+              </div>
+              <div class="w-full bg-slate-200 h-1.5 rounded-full mt-2 overflow-hidden">
+                <div class="bg-blue-600 h-full rounded-full" style="width: 80%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =====================================================================
+         6. GENERADOR DE CÓDIGO QR PERSONALIZABLE
+    ====================================================================== -->
+    <section id="seccion-qr" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <span class="text-xs font-bold uppercase tracking-wider text-emeraldSust">Etiquetado de Lote y Presentación</span>
+          <h2 class="text-xl sm:text-2xl font-bold text-navy">Generador de Código QR de Trazabilidad</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Pega aquí la URL pública donde alojes este Pasaporte Digital (por ejemplo, en GitHub Pages, Netlify o Vercel). El código QR se actualizará en tiempo real para que puedas descargarlo en PNG y pegarlo en tu <strong>presentación PowerPoint</strong> o en la <strong>muestra física de 30 × 30 cm</strong>.
+          </p>
+
+          <div class="space-y-2">
+            <label for="qr-url-input" class="block text-xs font-semibold text-navy uppercase tracking-wide">
+              Enlace de destino del Pasaporte Digital
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="qr-url-input" type="url"
+                     value="https://pasaporte-caucho-udp.cl/lote/RM042"
+                     placeholder="https://tu-sitio.netlify.app"
+                     class="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-navy font-medium focus:outline-none focus:ring-2 focus:ring-emeraldSust" />
+              <button type="button" onclick="useCurrentUrl()"
+                      class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-navy text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer">
+                Usar URL actual
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-3 pt-2">
+            <button type="button" onclick="downloadQR()"
+                    class="inline-flex items-center gap-2 bg-navy hover:bg-navy-light text-white font-semibold px-5 py-2.5 rounded-xl shadow-sm transition-all text-sm cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Descargar QR (PNG)
+            </button>
+
+            <button type="button" onclick="copyUrl()"
+                    class="inline-flex items-center gap-2 bg-white hover:bg-slate-50 text-navy border border-slate-300 font-semibold px-5 py-2.5 rounded-xl transition-all text-sm cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              Copiar enlace
+            </button>
+          </div>
+        </div>
+
+        <!-- Tarjeta visual del QR -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center w-full max-w-xs">
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emeraldSust bg-emeraldSust-soft px-3 py-1 rounded-full mb-4">
+              Digital Product Passport
+            </div>
+            <div id="qrcode-container" class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 inline-block"></div>
+            <p class="font-mono text-xs font-bold text-navy mt-4">LOTE-CL-2026-RM042</p>
+            <p class="text-[11px] text-slate-500 mt-1">Escanea para verificar origen NFU y trazabilidad</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Pie de página -->
+  <footer class="border-t border-slate-200 bg-white mt-12 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+      <p class="font-medium text-slate-600 text-center sm:text-left">
+        Proyecto de Innovación y Emprendimiento — Universidad Diego Portales · Datos demostrativos en etapa de prototipado
+      </p>
+      <span class="font-mono text-slate-400">DPP v1.0 · RM, Chile</span>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       7. MODAL DE CERTIFICADO OFICIAL DE TRAZABILIDAD (IMPRIMIBLE)
+  ====================================================================== -->
+  <div id="certificate-modal"
+       class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm overflow-y-auto p-4 sm:p-6">
+    <div class="min-h-full flex items-center justify-center">
+      <div id="certificate-sheet"
+           class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl border-2 border-navy overflow-hidden">
+
+        <!-- Barra superior de controles del modal (no se imprime) -->
+        <div class="bg-slate-100 border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+          <div class="flex items-center gap-2">
+            <label for="cert-project-name" class="text-xs font-semibold text-slate-600">Nombre de Obra:</label>
+            <input id="cert-project-name" type="text" value="Proyecto Residencial Piloto RM"
+                   oninput="syncCertificateData()"
+                   class="text-xs font-semibold text-navy bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 w-56 focus:outline-none focus:ring-2 focus:ring-emeraldSust" />
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.print()"
+                    class="inline-flex items-center gap-1.5 bg-emeraldSust hover:bg-emerald-600 text-white text-xs font-semibold px-4 py-2 rounded-lg transition-colors cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+              </svg>
+              Imprimir / Guardar PDF
+            </button>
+            <button type="button" onclick="closeCertificateModal()"
+                    class="bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-semibold px-3 py-2 rounded-lg transition-colors cursor-pointer">
+              Cerrar
+            </button>
+          </div>
+        </div>
+
+        <!-- Cuerpo del Certificado Oficial -->
+        <div class="p-6 sm:p-10 space-y-6">
+          <!-- Encabezado Certificado -->
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b-2 border-navy pb-5">
+            <div>
+              <span class="inline-block text-[11px] font-bold uppercase tracking-widest text-emeraldSust">
+                Certificado Digital de Trazabilidad y Economía Circular
+              </span>
+              <h2 class="text-2xl font-extrabold text-navy mt-1">
+                Panel Acústico y Antivibratorio NFU
+              </h2>
+              <p class="text-xs text-slate-500 mt-1">
+                Marco Ley N.º 20.920 (Ley REP) · Estándar Pasaporte Digital de Producto (DPP)
+              </p>
+            </div>
+            <div class="text-left sm:text-right">
+              <p class="font-mono text-xs font-bold text-navy bg-slate-100 px-3 py-1 rounded-lg inline-block">
+                LOTE-CL-2026-RM042
+              </p>
+              <p id="cert-date" class="text-xs text-slate-500 mt-1.5">Fecha: --</p>
+            </div>
+          </div>
+
+          <!-- Datos de la Obra -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <span class="text-slate-500 block">Obra / Proyecto Inmobiliario</span>
+              <span id="cert-display-project" class="font-bold text-navy text-sm">Proyecto Residencial Piloto RM</span>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Origen de Materia Prima (Logística Inversa)</span>
+              <span class="font-bold text-navy text-sm">Red Movilidad (Bus Santiago / Voy Santiago) — RM</span>
+            </div>
+          </div>
+
+          <!-- Resumen de Impacto Auditado -->
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+              Métricas Ambientales y de Composición del Lote
+            </h3>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="border border-slate-200 rounded-xl p-3 text-center">
+                <span class="text-[11px] text-slate-500 block">Superficie</span>
+                <span id="cert-area" class="text-lg font-extrabold text-navy">1.800 m²</span>
+              </div>
+              <div class="border border-emeraldSust/30 bg-emeraldSust-soft/50 rounded-xl p-3 text-center">
+                <span class="text-[11px] text-slate-600 block">NFU Valorizado</span>
+                <span id="cert-kg" class="text-lg font-extrabold text-emeraldSust">10.800 kg</span>
+              </div>
+              <div class="border border-slate-200 rounded-xl p-3 text-center">
+                <span class="text-[11px] text-slate-500 block">Neumáticos Bus</span>
+                <span id="cert-tires" class="text-lg font-extrabold text-navy">216 un.</span>
+              </div>
+              <div class="border border-emeraldSust/30 bg-emeraldSust-soft/50 rounded-xl p-3 text-center">
+                <span class="text-[11px] text-slate-600 block">CO₂e Evitado (Est.)</span>
+                <span id="cert-co2" class="text-lg font-extrabold text-emeraldSust">22,68 ton</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Composición y Respaldo -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 items-center pt-2">
+            <div class="sm:col-span-2 space-y-2 text-xs text-slate-600 leading-relaxed">
+              <p>
+                <strong>Especificación técnica:</strong> Panel modular acústico y antivibratorio de 10 mm de espesor, densidad 600 kg/m³, compuesto por <strong>86% de gránulo de caucho reciclado NFU</strong> (6,0 kg/m²) y 14% de aglomerante poliuretánico de bajos COV con aditivo retardante de llama (0,84 kg/m²).
+              </p>
+              <p>
+                <strong>Respaldo para certificaciones:</strong> Documento demostrativo diseñado para entregar evidencia trazable de contenido reciclado y economía circular en procesos <strong>CVS (MINVU), CES, LEED y EDGE</strong>.
+              </p>
+              <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
+                <strong>Nota de transparencia técnica:</strong> Datos demostrativos en etapa de prototipado académico (Universidad Diego Portales). Ensayos normativos de reacción al fuego y aislación acústica en ruta de certificación ante laboratorios acreditados (IDIEM / DICTUC).
+              </p>
+            </div>
+
+            <div class="flex flex-col items-center justify-center border border-slate-200 rounded-xl p-3 bg-white">
+              <div id="cert-qrcode" class="mb-2"></div>
+              <span class="font-mono text-[10px] font-bold text-navy">VERIFICACIÓN QR</span>
+            </div>
+          </div>
+
+          <!-- Pie de firma -->
+          <div class="border-t border-slate-200 pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>Emitido por: Proyecto de Innovación y Emprendimiento — Universidad Diego Portales</span>
+            <span class="font-mono">ID: DPP-CL-NFU-2026-RM042</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       LÓGICA JAVASCRIPT (CALCULADORA, TRAZABILIDAD, QR + FALLBACK, CERTIFICADO)
+  ====================================================================== -->
+  <script>
+    // Estado global de la aplicación
+    const state = {
+      area: 1800,
+      kgPerM2: 6.0,
+      kgPerBusTire: 50.0,
+      co2FactorKgPerKg: 2.1,
+      qrUrl: 'https://pasaporte-caucho-udp.cl/lote/RM042',
+    };
+
+    // Formateadores en español de Chile (separador de miles con punto, decimales con coma)
+    const fmtInt = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
+    const fmtDec = new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    /**
+     * Muestra una notificación tipo Toast sin usar alert()
+     */
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-message');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    /**
+     * Actualiza las 4 tarjetas KPI y el certificado a partir de los m²
+     */
+    function updateImpactMetrics(newArea) {
+      const clamped = Math.max(50, Math.min(10000, Number(newArea) || 50));
+      state.area = clamped;
+
+      const slider = document.getElementById('area-slider');
+      const input = document.getElementById('area-input');
+      if (slider && Number(slider.value) !== clamped) slider.value = clamped;
+      if (input && Number(input.value) !== clamped) input.value = clamped;
+
+      const kgValorizado = clamped * state.kgPerM2;
+      const tiresEquiv = Math.round(kgValorizado / state.kgPerBusTire);
+      const co2Ton = (kgValorizado * state.co2FactorKgPerKg) / 1000;
+
+      const elKg = document.getElementById('kpi-kg');
+      const elTires = document.getElementById('kpi-tires');
+      const elCo2 = document.getElementById('kpi-co2');
+
+      if (elKg) {
+        elKg.textContent = fmtInt.format(kgValorizado);
+        triggerPulse(elKg);
+      }
+      if (elTires) {
+        elTires.textContent = fmtInt.format(tiresEquiv);
+        triggerPulse(elTires);
+      }
+      if (elCo2) {
+        elCo2.textContent = fmtDec.format(co2Ton);
+        triggerPulse(elCo2);
+      }
+
+      syncCertificateData();
+    }
+
+    function triggerPulse(el) {
+      el.classList.remove('kpi-pulse');
+      void el.offsetWidth; // Reinicia animación CSS
+      el.classList.add('kpi-pulse');
+    }
+
+    function setArea(val) {
+      updateImpactMetrics(val);
+      showToast(`Simulación actualizada a ${fmtInt.format(val)} m²`);
+    }
+
+    /**
+     * Despliega u oculta los detalles de una etapa de la línea de tiempo
+     */
+    function toggleStage(stageNum) {
+      const detail = document.getElementById(`stage-detail-${stageNum}`);
+      const arrow = document.getElementById(`arrow-${stageNum}`);
+      if (!detail || !arrow) return;
+      const isHidden = detail.classList.contains('hidden');
+      detail.classList.toggle('hidden');
+      arrow.style.transform = isHidden ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+
+    /**
+     * Genera un SVG fallback limpio en caso de que el CDN de QRCode.js no esté disponible
+     */
+    function createFallbackQrSvg(size) {
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120" role="img" aria-label="Código QR Demostrativo">
+          <rect width="120" height="120" fill="#FFFFFF"/>
+          <rect x="8" y="8" width="30" height="30" fill="none" stroke="#0F2942" stroke-width="6"/>
+          <rect x="17" y="17" width="12" height="12" fill="#0F2942"/>
+          <rect x="82" y="8" width="30" height="30" fill="none" stroke="#0F2942" stroke-width="6"/>
+          <rect x="91" y="17" width="12" height="12" fill="#0F2942"/>
+          <rect x="8" y="82" width="30" height="30" fill="none" stroke="#0F2942" stroke-width="6"/>
+          <rect x="17" y="91" width="12" height="12" fill="#0F2942"/>
+          <rect x="48" y="10" width="8" height="8" fill="#107C41"/>
+          <rect x="64" y="10" width="8" height="8" fill="#0F2942"/>
+          <rect x="56" y="22" width="8" height="8" fill="#0F2942"/>
+          <rect x="48" y="34" width="16" height="8" fill="#0F2942"/>
+          <rect x="10" y="48" width="8" height="16" fill="#0F2942"/>
+          <rect x="26" y="52" width="12" height="12" fill="#107C41"/>
+          <rect x="48" y="48" width="24" height="24" fill="none" stroke="#107C41" stroke-width="5"/>
+          <rect x="56" y="56" width="8" height="8" fill="#0F2942"/>
+          <rect x="82" y="48" width="10" height="10" fill="#0F2942"/>
+          <rect x="100" y="52" width="10" height="18" fill="#0F2942"/>
+          <rect x="48" y="82" width="12" height="8" fill="#0F2942"/>
+          <rect x="68" y="82" width="10" height="18" fill="#0F2942"/>
+          <rect x="86" y="82" width="24" height="8" fill="#107C41"/>
+          <rect x="48" y="98" width="14" height="12" fill="#0F2942"/>
+          <rect x="86" y="98" width="10" height="12" fill="#0F2942"/>
+          <rect x="102" y="98" width="8" height="12" fill="#0F2942"/>
+        </svg>
+      `;
+    }
+
+    /**
+     * Renderiza el Código QR en un contenedor específico usando QRCode.js o fallback SVG
+     */
+    function renderQRInto(containerId, text, size) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = '';
+
+      const safeText = (text || '').trim() || 'https://pasaporte-caucho-udp.cl/lote/RM042';
+
+      try {
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(container, {
+            text: safeText,
+            width: size,
+            height: size,
+            colorDark: '#0F2942',
+            colorLight: '#FFFFFF',
+            correctLevel: QRCode.CorrectLevel.H,
+          });
+        } else {
+          container.innerHTML = createFallbackQrSvg(size);
+        }
+      } catch (err) {
+        container.innerHTML = createFallbackQrSvg(size);
+      }
+    }
+
+    function updateAllQRCodes(url) {
+      state.qrUrl = (url || '').trim() || 'https://pasaporte-caucho-udp.cl/lote/RM042';
+      renderQRInto('qrcode-container', state.qrUrl, 196);
+      renderQRInto('cert-qrcode', state.qrUrl, 96);
+    }
+
+    /**
+     * Usa la URL actual del navegador si la página está alojada en web
+     */
+    function useCurrentUrl() {
+      const input = document.getElementById('qr-url-input');
+      if (!input) return;
+      const current = window.location.href;
+      if (current && current.startsWith('http')) {
+        input.value = current;
+        updateAllQRCodes(current);
+        showToast('QR actualizado con la URL actual');
+      } else {
+        showToast('Aloja el archivo en web (ej. Netlify o GitHub Pages) para usar su URL pública');
+      }
+    }
+
+    /**
+     * Copia el enlace al portapapeles de forma segura (document.execCommand)
+     */
+    function copyUrl() {
+      const input = document.getElementById('qr-url-input');
+      if (!input) return;
+      try {
+        input.select();
+        input.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        showToast('Enlace copiado al portapapeles');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente. Selecciona el texto manualmente.');
+      }
+    }
+
+    /**
+     * Descarga el Código QR en formato PNG (listo para PowerPoint o etiqueta física)
+     */
+    function downloadQR() {
+      const container = document.getElementById('qrcode-container');
+      if (!container) return;
+
+      const fileName = 'QR_Pasaporte_LOTE-CL-2026-RM042.png';
+
+      try {
+        const canvas = container.querySelector('canvas');
+        const img = container.querySelector('img');
+        const svg = container.querySelector('svg');
+
+        // Añadimos un pequeño margen blanco profesional al PNG descargado
+        const exportWithPadding = (sourceImgOrCanvas) => {
+          const pad = 24;
+          const out = document.createElement('canvas');
+          const w = sourceImgOrCanvas.width || 196;
+          const h = sourceImgOrCanvas.height || 196;
+          out.width = w + pad * 2;
+          out.height = h + pad * 2;
+          const ctx = out.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, out.width, out.height);
+          ctx.drawImage(sourceImgOrCanvas, pad, pad, w, h);
+
+          const link = document.createElement('a');
+          link.download = fileName;
+          link.href = out.toDataURL('image/png');
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast('Código QR descargado en PNG');
+        };
+
+        if (canvas) {
+          exportWithPadding(canvas);
+        } else if (img && img.src) {
+          const tempImg = new Image();
+          tempImg.crossOrigin = 'anonymous';
+          tempImg.onload = () => exportWithPadding(tempImg);
+          tempImg.src = img.src;
+        } else if (svg) {
+          const svgData = new XMLSerializer().serializeToString(svg);
+          const svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(svgBlob);
+          const tempImg = new Image();
+          tempImg.onload = () => {
+            exportWithPadding(tempImg);
+            URL.revokeObjectURL(url);
+          };
+          tempImg.src = url;
+        } else {
+          showToast('Genera un código QR válido antes de descargar');
+        }
+      } catch (err) {
+        showToast('No fue posible exportar el QR en este navegador');
+      }
+    }
+
+    /**
+     * Sincroniza los valores dinámicos dentro del Modal de Certificado de Obra
+     */
+    function syncCertificateData() {
+      const kgValorizado = state.area * state.kgPerM2;
+      const tiresEquiv = Math.round(kgValorizado / state.kgPerBusTire);
+      const co2Ton = (kgValorizado * state.co2FactorKgPerKg) / 1000;
+
+      const projInput = document.getElementById('cert-project-name');
+      const projDisplay = document.getElementById('cert-display-project');
+      if (projInput && projDisplay) {
+        projDisplay.textContent = projInput.value.trim() || 'Proyecto Inmobiliario RM';
+      }
+
+      const certArea = document.getElementById('cert-area');
+      const certKg = document.getElementById('cert-kg');
+      const certTires = document.getElementById('cert-tires');
+      const certCo2 = document.getElementById('cert-co2');
+      const certDate = document.getElementById('cert-date');
+
+      if (certArea) certArea.textContent = `${fmtInt.format(state.area)} m²`;
+      if (certKg) certKg.textContent = `${fmtInt.format(kgValorizado)} kg`;
+      if (certTires) certTires.textContent = `${fmtInt.format(tiresEquiv)} un.`;
+      if (certCo2) certCo2.textContent = `${fmtDec.format(co2Ton)} ton`;
+
+      if (certDate) {
+        const today = new Date().toLocaleDateString('es-CL', {
+          day: '2-digit',
+          month: 'long',
+          year: 'numeric',
+        });
+        certDate.textContent = `Emitido: ${today}`;
+      }
+    }
+
+    function openCertificateModal() {
+      syncCertificateData();
+      const modal = document.getElementById('certificate-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+      }
+    }
+
+    function closeCertificateModal() {
+      const modal = document.getElementById('certificate-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }
+    }
+
+    // Inicialización al cargar el DOM
+    window.addEventListener('DOMContentLoaded', () => {
+      const slider = document.getElementById('area-slider');
+      const input = document.getElementById('area-input');
+      const qrInput = document.getElementById('qr-url-input');
+      const modal = document.getElementById('certificate-modal');
+
+      if (slider) {
+        slider.addEventListener('input', (e) => updateImpactMetrics(e.target.value));
+      }
+
+      if (input) {
+        input.addEventListener('input', (e) => {
+          const val = Number(e.target.value);
+          if (!isNaN(val) && val >= 50 && val <= 10000) {
+            updateImpactMetrics(val);
+          }
+        });
+        input.addEventListener('blur', (e) => updateImpactMetrics(e.target.value));
+      }
+
+      if (qrInput) {
+        qrInput.addEventListener('input', (e) => updateAllQRCodes(e.target.value));
+      }
+
+      // Cerrar modal al hacer clic fuera de la hoja del certificado
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeCertificateModal();
+        });
+      }
+
+      // Cerrar modal con tecla Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeCertificateModal();
+      });
+
+      // Valores iniciales
+      updateImpactMetrics(state.area);
+      updateAllQRCodes(state.qrUrl);
+    });
+  </script>
+</body>
+</html>
